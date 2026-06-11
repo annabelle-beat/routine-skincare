@@ -1,0 +1,150 @@
+
+<style>
+  .routine-wrap { padding: 1rem 0; }
+  .section-title { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 10px; }
+  .card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; margin-bottom: 12px; }
+  .step { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .step:last-child { border-bottom: none; padding-bottom: 0; }
+  .step-num { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; flex-shrink: 0; margin-top: 2px; }
+  .num-morning { background: #FAEEDA; color: #633806; }
+  .num-night { background: #EEEDFE; color: #3C3489; }
+  .step-content { flex: 1; }
+  .step-type { font-size: 14px; font-weight: 500; color: var(--color-text-primary); line-height: 1.3; }
+  .step-actif { font-size: 12px; color: var(--color-text-secondary); margin-top: 1px; }
+  .step-brand { font-size: 12px; color: var(--color-text-tertiary); margin-top: 1px; }
+  .step-comment { font-size: 11px; color: var(--color-text-secondary); background: var(--color-background-secondary); border-radius: 4px; padding: 2px 7px; display: inline-block; margin-top: 3px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tab { flex: 1; padding: 8px; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); text-align: center; font-size: 14px; cursor: pointer; color: var(--color-text-secondary); background: var(--color-background-secondary); transition: all 0.15s; }
+  .tab.active { background: var(--color-background-primary); color: var(--color-text-primary); font-weight: 500; border-color: var(--color-border-primary); }
+  .section { display: none; }
+  .section.visible { display: block; }
+  .tonight-box { border-radius: var(--border-radius-md); padding: 8px 12px; font-size: 13px; font-weight: 500; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .tonight-box.bha { background: #E6F1FB; color: #0C447C; }
+  .tonight-box.retinal { background: #FBEAF0; color: #72243E; }
+  .tonight-box.rest { background: #EAF3DE; color: #27500A; }
+  .cycle-indicator { display: flex; gap: 6px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+  .cycle-dot { width: 38px; height: 28px; border-radius: var(--border-radius-md); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; border: 2px solid transparent; }
+  .cycle-dot.bha { background: #E6F1FB; color: #0C447C; }
+  .cycle-dot.retinal { background: #FBEAF0; color: #72243E; }
+  .cycle-dot.rest { background: #EAF3DE; color: #27500A; }
+  .cycle-dot.current { border-color: var(--color-text-primary); transform: scale(1.12); }
+  .cycle-label { font-size: 12px; color: var(--color-text-secondary); margin-left: 4px; }
+  .cycle-btn { border: 0.5px solid var(--color-border-secondary); background: var(--color-background-secondary); color: var(--color-text-secondary); font-size: 13px; padding: 5px 14px; border-radius: var(--border-radius-md); cursor: pointer; }
+</style>
+
+<div class="routine-wrap">
+  <h2 class="sr-only">Calendrier skincare matin et soir</h2>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('matin')"><i class="ti ti-sun" aria-hidden="true"></i> Matin</div>
+    <div class="tab" onclick="switchTab('soir')"><i class="ti ti-moon" aria-hidden="true"></i> Soir</div>
+  </div>
+
+  <div id="tab-matin" class="section visible">
+    <p class="section-title">Routine matin</p>
+    <div class="card" id="morning-steps"></div>
+  </div>
+
+  <div id="tab-soir" class="section">
+    <p class="section-title">Ce soir</p>
+    <div id="tonight-box-wrap"></div>
+    <p class="section-title">Cycle soir</p>
+    <div class="cycle-indicator" id="cycle-dots"></div>
+    <div class="card" id="evening-steps"></div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="cycle-btn" onclick="advanceCycle()"><i class="ti ti-arrow-right" aria-hidden="true"></i> Soir suivant</button>
+      <button class="cycle-btn" onclick="resetCycle()"><i class="ti ti-refresh" aria-hidden="true"></i> Réinitialiser</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const morningSteps = [
+  { type: "Nettoyant", actif: "Niacinamide · Acide salicylique", brand: "Garnier Pure Active" },
+  { type: "Sérum vitamine C", actif: "Vitamine C · SPF 30", brand: "Respire", comment: "laisser absorber 30-60s" },
+  { type: "Sérum niacinamide", actif: "Niacinamide 4%", brand: "à remplacer par The Ordinary 10% + Zinc" },
+  { type: "Crème hydratante", actif: null, brand: "Skin 1004 — Poreminizing Light Gel Cream" },
+  { type: "Crème solaire", actif: "SPF 50", brand: null, comment: "toujours en dernière étape" },
+];
+
+const eveningBase = [
+  { type: "Huile nettoyante", actif: null, brand: "Beplain Mung Bean", comment: "1ère étape double nettoyage" },
+  { type: "Nettoyant", actif: "Niacinamide · Acide salicylique", brand: "Garnier Pure Active" },
+];
+
+const eveningBHA = [
+  { type: "Toner exfoliant", actif: "BHA 2% · PHA", brand: "Glow Recipe — Pore-Tight Toner", comment: "exfoliation douce" },
+  { type: "Crème hydratante", actif: null, brand: "Skin 1004 — Poreminizing Light Gel Cream" },
+];
+
+const eveningRetinal = [
+  { type: "Sérum rétinal", actif: "Rétinal 0.2%", brand: "The Ordinary", comment: "peau bien sèche, attendre 2-3 min après nettoyage" },
+  { type: "Crème hydratante", actif: null, brand: "Skin 1004 — Poreminizing Light Gel Cream" },
+];
+
+const eveningRest = [
+  { type: "Crème hydratante", actif: null, brand: "Skin 1004 — Poreminizing Light Gel Cream", comment: "soir simple, peau au repos" },
+];
+
+const cycle = ["bha", "rest", "retinal", "rest"];
+const cycleLabels = { bha: "BHA", rest: "Repos", retinal: "Rétinal" };
+const cycleIcons = { bha: "ti-droplet-half", rest: "ti-leaf", retinal: "ti-sparkles" };
+
+let currentCycleIdx = 0;
+try { currentCycleIdx = parseInt(localStorage.getItem("sk_cycle3") || "0") || 0; } catch(e) {}
+
+function saveCycle() { try { localStorage.setItem("sk_cycle3", currentCycleIdx); } catch(e) {} }
+
+function renderSteps(steps, containerId, numClass) {
+  document.getElementById(containerId).innerHTML = steps.map((s, i) => `
+    <div class="step">
+      <div class="step-num ${numClass}">${i+1}</div>
+      <div class="step-content">
+        <div class="step-type">${s.type}</div>
+        ${s.actif ? `<div class="step-actif">${s.actif}</div>` : ""}
+        ${s.brand ? `<div class="step-brand">${s.brand}</div>` : ""}
+        ${s.comment ? `<span class="step-comment">${s.comment}</span>` : ""}
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderEvening() {
+  const t = cycle[currentCycleIdx];
+  const extra = t === "bha" ? eveningBHA : t === "retinal" ? eveningRetinal : eveningRest;
+  renderSteps([...eveningBase, ...extra], "evening-steps", "num-night");
+
+  document.getElementById("tonight-box-wrap").innerHTML = `
+    <div class="tonight-box ${t}">
+      <i class="ti ${cycleIcons[t]}" aria-hidden="true" style="font-size:16px;"></i>
+      Ce soir : <strong style="margin-left:4px;">${t === "bha" ? "Soir BHA" : t === "retinal" ? "Soir rétinal" : "Soir repos"}</strong>
+    </div>`;
+
+  const dots = document.getElementById("cycle-dots");
+  const window8 = Array.from({length: 8}, (_, k) => cycle[(currentCycleIdx - 2 + k + 400) % cycle.length]);
+  dots.innerHTML = window8.map((c, k) => `
+    <div class="cycle-dot ${c} ${k === 2 ? "current" : ""}">${cycleLabels[c].slice(0,3)}</div>
+  `).join("") + `<span class="cycle-label">← passé · futur →</span>`;
+}
+
+function advanceCycle() {
+  currentCycleIdx = (currentCycleIdx + 1) % cycle.length;
+  saveCycle();
+  renderEvening();
+}
+
+function resetCycle() {
+  currentCycleIdx = 0;
+  saveCycle();
+  renderEvening();
+}
+
+function switchTab(tab) {
+  document.querySelectorAll(".tab").forEach((t, i) => t.classList.toggle("active", (i === 0) === (tab === "matin")));
+  document.getElementById("tab-matin").classList.toggle("visible", tab === "matin");
+  document.getElementById("tab-soir").classList.toggle("visible", tab === "soir");
+}
+
+renderSteps(morningSteps, "morning-steps", "num-morning");
+renderEvening();
+</script>
